@@ -1,0 +1,33 @@
+{
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/users/:id",
+      "status": 200,
+      "delayMs": 25,
+      "body": {
+        "id": "{{params.id}}",
+        "name": "User {{params.id}}",
+        "role": "{{query.role}}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/orders",
+      "status": 201,
+      "body": {
+        "created": true,
+        "item": "{{body.item}}",
+        "quantity": "{{body.quantity}}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/flaky",
+      "status": 200,
+      "errorRate": 0.3,
+      "errorStatus": 503,
+      "body": { "status": "healthy" }
+    }
+  ]
+}

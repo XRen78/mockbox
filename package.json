@@ -1,0 +1,30 @@
+{
+  "name": "mockbox",
+  "version": "0.1.0",
+  "description": "Zero-dependency HTTP mock server, record-and-replay proxy, and programmatic test double for Node.js.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "mockbox": "./bin/mockbox.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mock",
+    "http",
+    "server",
+    "record-replay",
+    "testing",
+    "fixtures",
+    "cli",
+    "zero-dependency"
+  ],
+  "license": "MIT"
+}
