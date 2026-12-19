@@ -25,7 +25,7 @@ export function compilePath(pattern) {
  * Match an incoming request against a route definition.
  * Returns extracted `{ params }` or `null`.
  */
-export function matchRoute(route, method, pathname, queryObj) {
+export function matchRoute(route, method, pathname, queryObj, reqHeaders = {}) {
   const routeMethod = (route.method || "GET").toUpperCase();
   if (routeMethod !== "*" && routeMethod !== method.toUpperCase()) {
     return null;
@@ -43,6 +43,15 @@ export function matchRoute(route, method, pathname, queryObj) {
   if (route.query && typeof route.query === "object") {
     for (const [k, expected] of Object.entries(route.query)) {
       if (String(queryObj[k] ?? "") !== String(expected)) {
+        return null;
+      }
+    }
+  }
+
+  if (route.matchHeaders && typeof route.matchHeaders === "object") {
+    for (const [k, expected] of Object.entries(route.matchHeaders)) {
+      const actual = reqHeaders[k.toLowerCase()];
+      if (String(actual ?? "") !== String(expected)) {
         return null;
       }
     }

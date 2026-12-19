@@ -232,17 +232,30 @@ export function createMockServer(options = {}) {
 
       // Default "mock" mode
       for (const route of routes) {
-        const matched = matchRoute(route, method, pathname, query);
+        const matched = matchRoute(route, method, pathname, query, req.headers);
         if (!matched) continue;
 
         entry.matched = true;
 
-        const delay = resolveDelay(route.delayMs);
+        // Support sequential stateful responses: responses: [{ status, body, headers }, ...]
+        const activeRoute =
+          Array.isArray(route.responses) && route.responses.length > 0
+            ? {
+                ...route,
+                ...route.responses[(route._seqIdx = (route._seqIdx ?? -1) + 1) % route.responses.length],
+              }
+            : route;
+
+        const delay = resolveDelay(activeRoute.delayMs);
         if (delay > 0) await sleep(delay);
 
         // Optional chaos error injection
-        if (typeof route.errorRate === "number" && route.errorRate > 0 && Math.random() < route.errorRate) {
-          const errStatus = route.errorStatus || 503;
+        if (
+          typeof activeRoute.errorRate === "number" &&
+          activeRoute.errorRate > 0 &&
+          Math.random() < activeRoute.errorRate
+        ) {
+          const errStatus = activeRoute.errorStatus || 503;
           entry.status = errStatus;
           res.writeHead(errStatus, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: "Injected chaos failure", status: errStatus }));
@@ -257,8 +270,8 @@ export function createMockServer(options = {}) {
           headers: req.headers,
         };
 
-        if (typeof route.handler === "function") {
-          const result = await route.handler(ctx, req, res);
+        if (typeof activeRoute.handler === "function") {
+          const result = await activeRoute.handler(ctx, req, res);
           if (!res.writableEnded && result !== undefined) {
             const status = result.status || 200;
             entry.status = status;
@@ -271,10 +284,10 @@ export function createMockServer(options = {}) {
           return;
         }
 
-        const status = route.status || 200;
+        const status = activeRoute.status || 200;
         entry.status = status;
-        const headers = { ...(route.headers || {}) };
-        const renderedBody = interpolate(route.body ?? {}, ctx);
+        const headers = { ...(activeRoute.headers || {}) };
+        const renderedBody = interpolate(activeRoute.body ?? {}, ctx);
 
         let payload;
         if (typeof renderedBody === "string") {

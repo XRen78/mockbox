@@ -144,3 +144,34 @@ test("record and replay modes capture upstream responses and replay offline", as
     fs.rmSync(fixturesDir, { recursive: true, force: true });
   }
 });
+
+test("supports matchHeaders and sequential stateful responses", async () => {
+  const server = createMockServer({
+    routes: [
+      {
+        method: "GET",
+        path: "/api/retry",
+        matchHeaders: { "x-api-key": "secret123" },
+        responses: [
+          { status: 503, body: { attempt: 1, ok: false } },
+          { status: 200, body: { attempt: 2, ok: true } },
+        ],
+      },
+    ],
+  });
+  const { url } = await server.start(0);
+  try {
+    const unauth = await fetch(`${url}/api/retry`);
+    assert.equal(unauth.status, 404);
+
+    const first = await fetch(`${url}/api/retry`, { headers: { "x-api-key": "secret123" } });
+    assert.equal(first.status, 503);
+    assert.deepEqual(await first.json(), { attempt: 1, ok: false });
+
+    const second = await fetch(`${url}/api/retry`, { headers: { "x-api-key": "secret123" } });
+    assert.equal(second.status, 200);
+    assert.deepEqual(await second.json(), { attempt: 2, ok: true });
+  } finally {
+    await server.stop();
+  }
+});
